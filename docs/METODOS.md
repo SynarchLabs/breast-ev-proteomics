@@ -9,7 +9,7 @@
 | [Hyon et al., 2025](https://doi.org/10.1002/jev2.70089) | Vesículas extracelulares de plasma. S2, hoja Protein ID. Subconjunto de 18 proteínas, 100 tumores y 30 controles normales. | [hyon.csv](../data/input/hyon.csv) |
 | [Mertins et al., 2016](https://doi.org/10.1038/nature18003) · [UCSC Xena](https://xenabrowser.net/) | Tejido tumoral CPTAC, tabla 03 Global-Proteome-G3. Subconjunto de 16 proteínas en 80 tumores, con etiquetas PAM50 de la tabla de Xena. | [cptac.csv](../data/input/cptac.csv) |
 
-Las fuentes conservan sus condiciones de uso. Este repositorio no concede una licencia sobre datos de terceros. Antes de abrir el repositorio al público, confirma que las condiciones de cada suplemento permiten redistribuir estas tablas derivadas y que el equipo autoriza difundir las figuras del manuscrito. Al reutilizar los datos, cita los estudios originales.
+Las fuentes conservan sus condiciones de uso. Este repositorio no concede una licencia sobre datos de terceros. Para redistribuir matrices derivadas o figuras, revisa las condiciones de cada fuente y los permisos de los autores. Al reutilizar los datos, cita los estudios originales.
 
 Las filas humanas usan códigos locales X, H o C, seguidos del número de fila. No representan personas emparejadas entre estudios. En Hyon se conserva el conjunto de medición en `batch`. La columna `subtype` identifica el grupo. Los campos vacíos indican valores ausentes o campos que no aplican. Los datos de entrada de Xu conservan los valores mínimos, sin reemplazarlos antes de la auditoría.
 
@@ -18,18 +18,18 @@ Las filas humanas usan códigos locales X, H o C, seguidos del número de fila. 
 Los CSV de entrada ya permiten ejecutar la ruta. Si se dispone de la carpeta original `Ruta_computacional_V7`, se pueden generar copias aparte y contrastarlas con las incluidas.
 
 ```bash
-python scripts/00_import.py /ruta/a/Ruta_computacional_V7 runs/importacion
-python scripts/00_reference.py /ruta/a/Ruta_computacional_V7 runs/referencias
+python scripts/00a_prepare_proteomics_data.py /ruta/a/Ruta_computacional_V7 runs/importacion
+python scripts/00b_collect_reference_results.py /ruta/a/Ruta_computacional_V7 runs/referencias
 python run.py --verify-only
 ```
 
-El último comando verifica la copia distribuida. [sources.csv](../data/input/sources.csv) registra los diez archivos de origen de la importación. [checksums.sha256](../checksums.sha256) protege las 55 tablas y 22 imágenes incluidas frente a cambios accidentales. La reproducción empieza en matrices procesadas y resultados de búsquedas ya guardados. No se procesaron espectros de masas ni se hicieron nuevas consultas BLAST.
+El último comando verifica la copia distribuida. [sources.csv](../data/input/sources.csv) registra los diez archivos de origen de la importación. [checksums.sha256](../checksums.sha256) protege las 55 tablas y 23 imágenes incluidas frente a cambios accidentales. La reproducción empieza en matrices procesadas y resultados de búsquedas ya guardados. No se procesaron espectros de masas ni se hicieron nuevas consultas BLAST.
 
 ## De la proteína a la predicción
 
 1. El contraste murino compara la media log₂ del grupo con la de la referencia mediante Welch bilateral. Se aplica Benjamini–Hochberg dentro de cada contraste. El filtro estricto exige q < 0.05 y |log₂FC| ≥ 1. El intermedio baja el corte a log₂(1.5). La unión de los cuatro contrastes contra control contiene 123 accesiones distintas.
 2. La reconstrucción de S4 usa ANOVA de una vía con p < 0.05 y razones de medias en escala lineal mayores que 1.5 o menores que 0.67 en algún contraste con control. Se verifican las 348 accesiones. Al considerar los diez pares se obtienen 409. La regla posterior evaluada para S7 retiene 223 candidatas, de las que 94 aparecen en S7. Se comprobó su identidad y sus cambios log₂. El criterio adicional que explicaría la reducción sigue abierto.
-3. La coincidencia de símbolos incorpora los alias explícitos de [02_candidates.py](../scripts/02_candidates.py). La búsqueda estricta registra 42 accesiones humanas entre 45 candidatas. La tabla focalizada contiene 17 correspondencias verificadas de 18. PPA1 está pendiente. Se exige taxón 9606 y E ≤ 0.001. Un hit de secuencia no establece por sí solo ortología uno a uno.
+3. La coincidencia de símbolos incorpora los alias explícitos de [02_map_mouse_to_human_proteins.py](../scripts/02_map_mouse_to_human_proteins.py). La búsqueda estricta registra 42 accesiones humanas entre 45 candidatas. La tabla focalizada contiene 17 correspondencias verificadas de 18. PPA1 está pendiente. Se exige taxón 9606 y E ≤ 0.001. Un hit de secuencia no establece por sí solo ortología uno a uno.
 4. En Xu, el modelado convierte valores inferiores a 0.001 en ausentes y aplica log₂ al resto. Para detección se usa presencia tras ese corte. En Hyon se empareja la accesión exacta dentro de listas separadas por punto y coma. CPTAC utiliza la fila de mayor scoreUnique por gen y muestras primarias con sufijo -01. Las abundancias de cohortes diferentes se evalúan por separado.
 5. En A y B se ordenan los genes por la distancia absoluta de su AUC univariada a 0.5 en el entrenamiento. Se toman hasta cinco y los empates se resuelven por símbolo. B añade evidencia de secuencia y cobertura ≥ 25% en cada subtipo del entrenamiento. La ruta común parte de ocho candidatas con cobertura en las matrices. C fija las listas de consenso por frecuencia en 15 pliegues de Xu y también evalúa el panel A histórico. En Xu, la elección previa del consenso impide interpretar C como una estimación independiente de la selección.
 6. Los bosques usan pesos balanceados y 300 árboles, salvo el panel B binario con 500. Se imputa la mediana dentro del entrenamiento. Se usan cinco pliegues estratificados para cada semilla 42, 142 y 242. La semilla del bosque es diez veces la semilla de partición más el número de pliegue (1–5). Cada fila OOF contiene una predicción de una muestra apartada del ajuste de ese pliegue.

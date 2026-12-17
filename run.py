@@ -42,15 +42,20 @@ def main():
         print("\n"+script,flush=True)
         subprocess.run([sys.executable,str(ROOT/"scripts"/script)],env=env,cwd=ROOT,check=True)
 
-    stage("01_discovery.py")
-    stage("02_candidates.py")
+    stage("01_test_murine_differential_abundance.py")
+    stage("02_map_mouse_to_human_proteins.py")
     if args.refit:
-        stage("03_fit.py")
+        stage("03_train_random_forests.py")
     else:
         print("\n03 · Recuperando predicciones, selección por pliegue y consenso.",flush=True)
         for name in ["03_consensus.csv","03_folds.csv","03_oof.csv"]:
             shutil.copyfile(ROOT/"results/tables"/name,tables/name)
-    for name in ["04_metrics.py","05_xu.py","06_cfl2.py","07_figures.py"]:
+    for name in [
+        "04_evaluate_classifier_performance.py",
+        "05_audit_xu_detection_patterns.py",
+        "06_compare_cfl2_across_cohorts.py",
+        "07_plot_discovery_and_audits.py",
+    ]:
         stage(name)
     print(f"Resultados en runs/{args.name}/")
 

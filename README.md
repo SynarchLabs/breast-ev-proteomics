@@ -1,23 +1,30 @@
 # Proteómica de vesículas extracelulares en cáncer de mama
 
-**Tesis · Análisis computacional V8.1**  
-*How discovery filters and matrix coverage shape cross-species prioritization of extracellular vesicle proteins in breast cancer*
+¿Qué proteínas de un modelo murino podemos estudiar también en humanos? Comparamos cinco filtros de selección y evaluamos cuánto cambia la clasificación de los subtipos de cáncer de mama cuando un modelo usa solo el patrón de detección de proteínas.
 
-¿Cuántas proteínas priorizadas en el modelo murino se encuentran en las matrices humanas? ¿Qué parte de la separación de los subtipos se conserva al usar únicamente el patrón de detección?
+[**Abrir en Colab**](https://colab.research.google.com/github/SynarchLabs/breast-ev-proteomics/blob/main/Tesis_EV.ipynb) · [Ver el notebook](Tesis_EV.ipynb) · [Descargar el proyecto](https://github.com/SynarchLabs/breast-ev-proteomics/archive/refs/heads/main.zip) · [Métodos y fuentes](docs/METODOS.md)
 
-[Cuaderno con resultados](Tesis_EV.ipynb) · [Inventario de los 55 CSV](docs/ARCHIVOS.md) · [Figuras 1–8 y S1–S12](docs/FIGURES.md) · [Fuentes y métodos](docs/METODOS.md) · [Guía de GitHub](docs/GITHUB.md)
+![De 2,135 proteínas murinas a cinco filtros de selección y tres cohortes humanas. Xu incluye 114 muestras de suero, Hyon 130 de plasma y CPTAC 80 de tejido.](study_overview.png)
 
-![Filtros murinos, correspondencia en Xu y AUC para abundancia y detección](results/figures/discovery.png)
+El gráfico de la izquierda muestra el cambio de abundancia entre tumor y control. El morado señala las 37 proteínas que disminuyeron y el verde las 8 que aumentaron con el filtro estricto. De esas 45 proteínas, **3 coinciden por símbolo génico con la matriz de Xu**. Al ampliar la búsqueda a la lista de Shen S4, las coincidencias aumentan a 15.
 
-La ruta estricta identifica 45 proteínas entre control y tumor primario. Tres tienen una coincidencia por símbolo en Xu. Con la lista de 348 proteínas de Shen S4 aparecen 15. La selección dentro de cada pliegue permite comparar estas rutas bajo el mismo esquema de evaluación.
+Las vesículas extracelulares (VE) se estudiaron en suero y plasma. El tejido tumoral de CPTAC aporta una comparación adicional. Los recuentos de la derecha corresponden a las matrices completas de entrada y cada análisis usa el subconjunto adecuado para su pregunta.
+
+## Explorar el estudio
+
+| Si quieres… | Empieza aquí |
+|---|---|
+| Seguir el análisis paso a paso | [Código por etapa](#recorrido-por-el-código) |
+| Identificar una matriz o un resultado | [Inventario de los 55 CSV](docs/ARCHIVOS.md) |
+| Comparar abundancia y detección | [Gráficas de los modelos](results/figures/discovery.png) · [Métricas por clase](results/tables/04_metrics.csv) |
+| Examinar la cobertura y los empates de CFL2 | [Auditorías de Xu y Hyon](results/figures/audit.png) |
+| Consultar las figuras del manuscrito V8.1 | [Figuras 1–8 y S1–S12](docs/FIGURES.md) |
 
 ## Empezar en Colab
 
-1. Descarga el ZIP **completo** y conserva el archivo comprimido. Abre [Google Colab](https://colab.research.google.com/) y carga [Tesis_EV.ipynb](Tesis_EV.ipynb) desde tu equipo. Si solo tienes el ZIP, extrae una copia para obtener el cuaderno.
-2. Elige **Ejecutar todas** y selecciona el ZIP cuando aparezca el botón de carga. Usa una copia de confianza porque el cuaderno ejecuta sus scripts.
-3. Deja `REENTRENAR = False` para consultar el análisis con las predicciones guardadas. Activa la opción para volver a ajustar los modelos. El cribado exhaustivo y la descarga de resultados tienen casillas independientes.
-
-Desde GitHub puedes leer las tablas y gráficas guardadas en el cuaderno sin ejecutar código.
+1. Abre el [notebook en Google Colab](https://colab.research.google.com/github/SynarchLabs/breast-ev-proteomics/blob/main/Tesis_EV.ipynb) y descarga el [ZIP del repositorio](https://github.com/SynarchLabs/breast-ev-proteomics/archive/refs/heads/main.zip).
+2. Elige **Ejecutar todas** y selecciona el ZIP completo cuando el cuaderno lo solicite.
+3. Deja `REENTRENAR = False` para usar las predicciones guardadas o activa la opción para volver a entrenar los modelos. El cribado exhaustivo y la descarga de resultados tienen casillas independientes.
 
 ## Ejecutar en una computadora
 
@@ -43,29 +50,30 @@ EV_TEST_RUN=nuevo python -m unittest discover -s tests -v
 El cribado opcional usa regresión logística y puede tardar varios minutos por subtipo. Las dos tablas completas ya están en [results/tables](results/tables). Para repetirlo, usa los comandos siguientes. Añade `--limit 3` para una prueba corta por tamaño o `--permutations 10` para volver a estimar máximos bajo permutación.
 
 ```bash
-python scripts/08_screen.py --target TNBC
-python scripts/08_screen.py --target LumA
+python scripts/08_screen_protein_panels.py --target TNBC
+python scripts/08_screen_protein_panels.py --target LumA
 ```
 
 ## Recorrido por el código
 
+Los pasos 00a y 00b son opcionales. Los CSV ya están preparados para empezar en el paso 01.
+
 | Paso | Pregunta y operación | Archivo para revisar |
 |---|---|---|
-| 00 · [Importar](scripts/00_import.py) y [reunir referencias](scripts/00_reference.py) | ¿De qué archivos se obtuvieron las matrices? Solo se necesita este paso para recuperar los CSV desde el paquete fuente V7. | [Huellas de origen](data/input/sources.csv) |
-| 01 · [Descubrimiento](scripts/01_discovery.py) | ¿Qué proteínas cambian y cuáles coinciden con Shen? | [Seis contrastes](results/tables/01_counts.csv) |
-| 02 · [Correspondencias](scripts/02_candidates.py) | ¿Qué se pierde al pasar de ratón a humano? | [Candidatas por filtro](results/tables/02_counts.csv) |
-| 03 · [Entrenamiento](scripts/03_fit.py) | ¿Qué proteínas se eligen en cada pliegue? | [Genes elegidos](results/tables/03_folds.csv) |
-| 04 · [Evaluación](scripts/04_metrics.py) | ¿Qué cambia frente a las AUC históricas? | [Comparación](results/tables/04_comparison.csv) |
-| 05 · [Cobertura](scripts/05_xu.py) | ¿Se conserva el patrón de mínimos al quitar el panel A? | [Pares en Xu](results/tables/05_xu_pairs.csv) |
-| 06 · [CFL2](scripts/06_cfl2.py) | ¿Cuántos pares empatan en cada cohorte? | [Pares de CFL2](results/tables/06_cfl2_pairs.csv) |
-| 07 · [Gráficas](scripts/07_figures.py) | ¿Cómo se ven estos resultados? | [Gráficas reproducibles](results/figures) |
-| 08 · [Cribado](scripts/08_screen.py) | ¿Cómo se comportan las combinaciones de dos a cinco proteínas? | [TNBC](results/tables/08_TNBC.csv) y [Luminal A](results/tables/08_LumA.csv) |
+| [00a_prepare_proteomics_data.py](scripts/00a_prepare_proteomics_data.py) | Preparar las matrices proteómicas desde las fuentes de la V7. | [Huellas de origen](data/input/sources.csv) |
+| [00b_collect_reference_results.py](scripts/00b_collect_reference_results.py) | Reunir los resultados de la V7 para comparar las AUC. | [Referencia](data/reference/v8_auc.csv) |
+| [01_test_murine_differential_abundance.py](scripts/01_test_murine_differential_abundance.py) | ¿Qué proteínas cambian y cuáles coinciden con Shen? | [Seis contrastes](results/tables/01_counts.csv) |
+| [02_map_mouse_to_human_proteins.py](scripts/02_map_mouse_to_human_proteins.py) | ¿Qué se pierde al pasar de ratón a humano? | [Candidatas por filtro](results/tables/02_counts.csv) |
+| [03_train_random_forests.py](scripts/03_train_random_forests.py) | ¿Qué proteínas se eligen en cada pliegue? | [Genes elegidos](results/tables/03_folds.csv) |
+| [04_evaluate_classifier_performance.py](scripts/04_evaluate_classifier_performance.py) | ¿Qué cambia frente a las AUC históricas? | [Comparación](results/tables/04_comparison.csv) |
+| [05_audit_xu_detection_patterns.py](scripts/05_audit_xu_detection_patterns.py) | ¿Se conserva el patrón de mínimos al quitar el panel A? | [Pares en Xu](results/tables/05_xu_pairs.csv) |
+| [06_compare_cfl2_across_cohorts.py](scripts/06_compare_cfl2_across_cohorts.py) | ¿Cuántos pares empatan en cada cohorte? | [Pares de CFL2](results/tables/06_cfl2_pairs.csv) |
+| [07_plot_discovery_and_audits.py](scripts/07_plot_discovery_and_audits.py) | ¿Cómo se ven estos resultados? | [Vista general](study_overview.png) y [gráficas](results/figures) |
+| [08_screen_protein_panels.py](scripts/08_screen_protein_panels.py) | ¿Cómo se comportan las combinaciones de dos a cinco proteínas? | [TNBC](results/tables/08_TNBC.csv) y [Luminal A](results/tables/08_LumA.csv) |
 
 [run.py](run.py) coordina la ejecución y [common.py](scripts/common.py) reúne rutas, paneles y semillas. [Las pruebas](tests/test_analysis.py) revisan el tamaño de las matrices, las identidades y recuentos, los pliegues, las métricas y los controles.
 
 ## Cómo interpretar los resultados
-
-![Distribución de mínimos y comparación de CFL2 entre pares de subtipos](results/figures/audit.png)
 
 - **Xu.** Para el panel A fijo, la AUC media de TNBC frente al resto fue 0.896 con abundancia y 0.934 con indicadores de detección. El número de proteínas en el mínimo de cada muestra ordenó 2,093 de 2,093 pares. Al retirar el panel A se ordenaron 2,091, con un empate y una inversión. Este patrón global de la tabla procesada limita la interpretación biológica de las AUC.
 - **CFL2.** En Hyon empataron 2,160 de 2,365 pares comparables. En Xu no hubo empates. La capacidad de ordenar muestras depende de la variación registrada en cada matriz.
@@ -75,4 +83,4 @@ python scripts/08_screen.py --target LumA
 
 Se volvieron a entrenar los bosques y se recalcularon los dos cribados. **25 de 26 AUC** de referencia coinciden a cinco decimales. El panel B en Hyon, TNBC frente a controles normales, pasó de 0.71757 a 0.71925. La [nota de reproducción](docs/METODOS.md#diferencia-en-el-panel-b) detalla la comprobación. Las 9,384 combinaciones de cada objetivo coinciden con sus puntuaciones históricas.
 
-Se incluyen matrices derivadas, tablas históricas y resultados con códigos de muestra internos. Las búsquedas de secuencia, los análisis históricos de permutación y las ilustraciones originales se conservan para consulta. No se distribuyen espectros, hojas clínicas originales ni el manuscrito editable. Antes de publicar, revisa las [condiciones y los créditos de las fuentes](docs/METODOS.md#fuentes).
+Se incluyen matrices derivadas, tablas históricas y resultados con códigos de muestra internos. Las búsquedas de secuencia, los análisis históricos de permutación y las ilustraciones originales se conservan para consulta. No se distribuyen espectros, hojas clínicas originales ni el manuscrito editable. Consulta los [créditos y condiciones de las fuentes](docs/METODOS.md#fuentes) antes de reutilizar los datos.

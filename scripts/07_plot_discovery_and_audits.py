@@ -75,7 +75,70 @@ def audit():
     plt.close(fig)
 
 
+def overview():
+    """Portada del repositorio. Los tres paneles usan los recuentos del proyecto."""
+    from matplotlib.lines import Line2D
+    from common import DATA
+
+    x = read(TABLES/"01_welch.csv").query("reference == 'control' and group == 'tumor'")
+    filters = read(TABLES/"02_counts.csv").set_index("rule")
+    cohorts = [(label, material, len(read(DATA/f"{code}.csv"))) for label, material, code in [
+        ("Xu", "VE de suero", "xu"), ("Hyon", "VE de plasma", "hyon"),
+        ("CPTAC", "Tejido tumoral", "cptac"),
+    ]]
+    fig = plt.figure(figsize=(14.4, 5.15), facecolor="#f7f7fb")
+    muted, pale = "#58586f", "#dcdcea"
+    def label(x, y, s, size=14, color=INK, bold=False, align="left"):
+        fig.text(x, y, s, fontsize=size, color=color, fontweight="bold" if bold else "normal",
+                 ha=align, va="center")
+    def line(x, y, x1, y1, color=pale, width=1):
+        fig.add_artist(Line2D([x, x1], [y, y1], transform=fig.transFigure,
+                              color=color, lw=width, solid_capstyle="round"))
+    for left, number, title in [(.031,"01","Modelo murino"), (.36,"02","Cruce con Xu"), (.703,"03","Cohortes humanas")]:
+        label(left,.902,number,15,TEAL,True)
+        label(left+.042,.902,title,18,INK,True)
+    for cut in [.333,.677]:
+        line(cut,.106,cut,.935)
+    label(.031,.79,f"{len(x):,} proteínas en 20 muestras",14,muted)
+    ax = fig.add_axes([.08,.262,.219,.427], facecolor="none")
+    ax.axhline(-np.log10(.05),lw=1,ls="--",color="#928ca7",zorder=0)
+    for cutoff in (-1,1):
+        ax.axvline(cutoff,lw=1,ls="--",color="#928ca7",zorder=0)
+    for sel,col,sz in [(~x.strict,"#c2c3d5",10), (x.strict & (x.log2FC<0),VIOLET,30),
+                       (x.strict & (x.log2FC>0),TEAL,30)]:
+        ax.scatter(x.loc[sel,"log2FC"],-np.log10(x.loc[sel,"q"]),s=sz,color=col,
+                   linewidths=0,alpha=.85)
+    ax.set(xlim=(-10,8),ylim=(-.05,2.38),xticks=[-8,-4,0,4,8],yticks=[0,1,2])
+    ax.tick_params(labelsize=12,length=0,pad=5)
+    ax.spines["left"].set_visible(True)
+    ax.set_ylabel("−log₁₀(q)",fontsize=13)
+    label(.186,.1,"log₂FC · Tumor frente a control",13,INK,False,"center")
+
+    label(.36,.79,"Coincidencias por símbolo génico",14,muted)
+    for xpos, word, anchor in [(.36,"Filtro","left"),(.546,"Ratón","center"),(.631,"Xu","center")]:
+        label(xpos,.657,word,13,muted,True,anchor)
+    line(.36,.60,.65,.60)
+    for i,(key,title) in enumerate([("strict","Estricto"),("intermediate","Intermedio"),
+                                    ("fdr","Solo FDR"),("shen","Shen S4"),("all","Sin filtro")]):
+        y = .539-.109*i
+        label(.36,y,title,14)
+        label(.546,y,f"{filters.at[key,'murine']:,}",15,VIOLET,True,"center")
+        label(.631,y,str(filters.at[key,"xu"]),15,TEAL,True,"center")
+    label(.703,.79,"Muestras por matriz de origen",14,muted)
+    for i,(label_name, material, n) in enumerate(cohorts):
+        y = .635-.221*i
+        label(.703,y,label_name,14,INK,True)
+        label(.788,y,material,13,muted)
+        label(.967,y,str(n),15,INK,True,"right")
+        line(.706,y-.082,.964,y-.082,"#e5e5ee",9)
+        line(.706,y-.082,.706+.258*n/max(c[2] for c in cohorts),y-.082,
+             VIOLET if i==2 else TEAL,9)
+    fig.savefig(FIG/"study_overview.png",dpi=145)
+    plt.close(fig)
+
+
 if __name__=="__main__":
     FIG.mkdir(parents=True, exist_ok=True)
+    overview()
     discovery()
     audit()
