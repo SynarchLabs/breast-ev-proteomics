@@ -36,7 +36,8 @@ def main():
         if rule != "all":
             keep = sorted(set(subset[subset.verified].xu))
             pools.extend([("B",rule,g) for g in keep])
-    common = [g for g in keep if g in h and g in c and c[g].notna().any()
+    shen = sorted(set(m[m.shen & m.verified].xu))
+    common = [g for g in shen if g in h and g in c and c[g].notna().any()
               and all(h.loc[h.subtype==s,g].notna().any() for s in ["Normal","TNBC"])]
     pools.extend([("B","common",g) for g in common])
     check(len(common)==8, "Revisar la cobertura entre cohortes")

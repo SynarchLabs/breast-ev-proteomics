@@ -1,0 +1,5 @@
+scope,rule,proteins,tnbc_min,tnbc_median,tnbc_max,other_min,other_median,other_max,ordered,tied,reversed,pairs,apparent_auc
+all,at_min,356,84,102.0,124,125,167.0,230,2093,0,0,2093,1.0
+all,below_001,356,84,104.0,124,125,169.0,230,2093,0,0,2093,1.0
+without_A,at_min,351,84,102.0,124,123,166.0,226,2091,1,1,2093,0.9992833253702819
+without_A,below_001,351,84,104.0,124,123,166.0,226,2091,1,1,2093,0.9992833253702819

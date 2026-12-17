@@ -1,0 +1,7 @@
+reference,group,strict,higher,lower
+control,tumor,45,8,37
+control,metastasis,41,17,24
+control,kidney_met,80,31,49
+control,lung_met,53,25,28
+tumor,metastasis,13,8,5
+kidney_met,lung_met,27,25,2
