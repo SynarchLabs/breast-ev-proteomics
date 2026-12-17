@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.env*
+.venv/
+venv/
+data/raw/
+runs/
+*.xlsx
+*.docx
+*.zip
+*.pem
+*.key
